@@ -1,0 +1,39 @@
+trigger:
+  - master
+
+pool:
+  name: Default  # or your self-hosted agent pool name
+
+steps:
+  # 1. Build the project but skip tests to save time here
+  - task: Maven@4
+    displayName: 'Build Project (Skip Tests)'
+    inputs:
+      mavenPomFile: 'pom.xml'
+      goals: 'clean package'
+      options: '-DskipTests=true'          # Skip tests during build
+      mavenOptions: '-Xmx3072m'            # JVM heap size
+      javaHomeOption: 'JDKPath'
+      jdkUserInputPath: 'C:\\Program Files\\Java\\jdk-21'
+      publishJUnitResults: false
+
+  # 2. Run all tests (unit + regression tests) in one go
+  - task: Maven@4
+    displayName: 'Run All Tests'
+    inputs:
+      mavenPomFile: 'pom.xml'
+      goals: 'test'
+      options: ''                          # no test filter; runs all *Test.java, *RegressionTest.java, etc.
+      mavenOptions: '-Xmx3072m'
+      javaHomeOption: 'JDKPath'
+      jdkUserInputPath: 'C:\\Program Files\\Java\\jdk-21'
+      publishJUnitResults: true
+      testResultsFiles: '**/surefire-reports/TEST-*.xml'
+
+  # 3. Publish build artifacts (jar/war in target folder)
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publish Build Artifacts'
+    inputs:
+      targetPath: 'target'                 # Maven default output folder
+      artifactName: 'maven-build'
+      publishLocation: 'pipeline'
